@@ -6,6 +6,19 @@ GitHub Action for validating a trained image model (defective vs. clean vials).
 
 It downloads your `model.pkl` from the workflow run, runs the model on a few fixture images that are bundled with the action, and compares each prediction with the expected label (`0` = clean, `1` = defective). The step fails if any prediction is wrong. The action sets up its own Python environment, so you do not need to install anything.
 
+The fixture images in `fixtures/` and their expected labels:
+
+<table>
+  <tr>
+    <td align="center"><img width="400" alt="Clean vial fixture image" src="fixtures/Clean_151_TLC00-20240326150919-041901.jpg"></td>
+    <td align="center"><img width="400" alt="Defective vial fixture image" src="fixtures/Glass_039_TLC00-20240327111626-061101.jpg"></td>
+  </tr>
+  <tr>
+    <td align="center"><code>0</code> = clean</td>
+    <td align="center"><code>1</code> = defective</td>
+  </tr>
+</table>
+
 Check the [project description](https://github.com/lasselundstenjensen/itu-sdse-project) for more information.
 
 

@@ -1,4 +1,4 @@
-# ITU BDS MLOPS'25 - Project - Model Validator Action
+# ITU BDS MLOPS'26 - Project - Model Validator Action
 
 ## What is this?
 
@@ -35,6 +35,10 @@ The action calls `model.predict(None, {"instances": images})`, where `images` is
     name: model
     path: <your path>/model.pkl
 ```
+
+The artifact should look like this when uploaded successfully (size may differ).
+
+<img width="1000" alt="Uploaded model artifact in the workflow run" src="docs/model-artifact.png">
 
 ### 3. Run this inference test action
 

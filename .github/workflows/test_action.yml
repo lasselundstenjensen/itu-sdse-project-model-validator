@@ -14,16 +14,35 @@ jobs:
         uses: actions/upload-artifact@v4.4.0
         with:
           name: model
-          path: test/model/model.pkl.enc
+          path: test/model.pkl.enc
 
   run-inference:
     needs: upload-model
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4.1.7
 
-      - name: Run Model Inference Test Action
-        uses: lasselundstenjensen/itu-sdse-project-model-validator@main
+      # The sample model is untrained, so it only matches its own recorded outputs.
+      - name: A model matching the expected labels is accepted
+        uses: ./
         with:
+          artifact_name: model
           model_password: ${{ secrets.MODEL_PASSWORD }}
+          expected_csv: test/sample-model-expected.csv
+
+      # Same model, now against the real labels.
+      - name: A model not matching the expected labels is rejected
+        id: rejected
+        uses: ./
+        continue-on-error: true
+        with:
+          artifact_name: model
+          model_password: ${{ secrets.MODEL_PASSWORD }}
+
+      - name: Fail if the previous step did not fail
+        if: steps.rejected.outcome == 'success'
+        run: |
+          echo "::error::The action accepted a model that should have been rejected"
+          exit 1

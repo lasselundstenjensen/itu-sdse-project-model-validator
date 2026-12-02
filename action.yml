@@ -1,78 +1,72 @@
 name: 'Run Model Inference Test'
-description: 'Downloads model artifact and runs inference test on it.'
+description: 'Downloads the model artifact (model.pkl) and checks its predictions on known fixture images.'
 inputs:
+  artifact_name:
+    description: 'Name of the uploaded artifact that contains the trained model (a single model.pkl file).'
+    required: false
+    default: 'model'
   model_password:
-    description: '[OPTIONAL] Password to decrypt the model file. Only used for verifying the action and logic itself.'
+    description: '[OPTIONAL] Password to decrypt model.pkl.enc inside the artifact. Only used for verifying the action and logic itself.'
+    required: false
+    default: ''
+  expected_csv:
+    description: '[OPTIONAL] Replaces the bundled expected labels. Only used for verifying the action and logic itself.'
     required: false
     default: ''
 outputs: {}
 runs:
   using: 'composite'
   steps:
-    - name: Checkout code
-      uses: actions/checkout@v4.1.7
-      with:
-        repository: lasselundstenjensen/itu-sdse-project-model-validator
-        clean: true
+    # Start from an empty folder so files from an earlier run of the action
+    # in the same job are never picked up.
+    - name: Prepare model folder
+      run: rm -rf "$RUNNER_TEMP/model"
+      shell: bash
 
     - name: Download model artifact
       uses: actions/download-artifact@v4.1.8
       with:
-        name: model
-        path: model
+        name: ${{ inputs.artifact_name }}
+        path: ${{ runner.temp }}/model
 
     - name: Decrypt model artifact if a password is provided
       if: ${{ inputs.model_password != '' }}
       run: |
-        openssl aes-256-cbc -d -in model/model.pkl.enc -out model/model.pkl -pass pass:${{ inputs.model_password }}
+        openssl enc -d -aes-256-cbc -pbkdf2 -pass env:MODEL_PASSWORD \
+          -in "$RUNNER_TEMP/model/model.pkl.enc" -out "$RUNNER_TEMP/model/model.pkl"
+        rm "$RUNNER_TEMP/model/model.pkl.enc"
       shell: bash
+      env:
+        MODEL_PASSWORD: ${{ inputs.model_password }}
+
+    - name: Find the model file
+      id: model
+      run: |
+        found=$(find "$RUNNER_TEMP/model" -type f -name '*.pkl')
+        count=$(printf '%s' "$found" | grep -c . || true)
+        if [ "$count" -ne 1 ]; then
+          echo "::error::The '$ARTIFACT_NAME' artifact must contain exactly one .pkl file; found $count."
+          exit 1
+        fi
+        echo "path=$found" >> "$GITHUB_OUTPUT"
+      shell: bash
+      env:
+        ARTIFACT_NAME: ${{ inputs.artifact_name }}
 
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: '3.12'
+        python-version: '3.13'
 
     - name: Install dependencies
       run: |
-        pip install scikit-learn pandas joblib
+        pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+        pip install mlflow pillow numpy pandas scikit-learn scipy xgboost joblib
       shell: bash
 
     - name: Run inference test
-      run: |
-        import sklearn
-        import pandas as pd
-        import joblib
-        import numpy as np
-
-        # Load the downloaded model
-        with open("model/model.pkl", "rb") as f:
-            model = joblib.load(f)
-
-        # Load the test data
-        X = pd.read_csv("test/dataset/X_test.csv")
-        y = pd.read_csv("test/dataset/y_test.csv")
-
-        # Make predictions
-        y_pred = model.predict(X.head(5))
-        y_true = y.head(5).values.flatten()
-
-        # Print outputs
-        print("Predicted:", y_pred)
-        print("Actual:", y_true)
-
-        # Define expected outputs
-        expected_pred = np.array([0., 1., 0., 1., 0.])
-        expected_y = np.array([0., 1., 0., 1., 0.])
-
-        # Compare predicted outputs
-        if not np.array_equal(y_pred, expected_pred):
-            print("❌ Predicted values do not match expected values!")
-            exit(1)
-
-        # Compare actual outputs
-        if not np.array_equal(y_true, expected_y):
-            print("❌ Actual values do not match expected values!")
-            exit(1)
-
-        print("✅ Inference output matches the expected output.")
-      shell: python
+      run: python "${{ github.action_path }}/validate_model.py" --model "$MODEL_PATH" --expected "$EXPECTED_CSV"
+      shell: bash
+      env:
+        MODEL_PATH: ${{ steps.model.outputs.path }}
+        EXPECTED_CSV: ${{ inputs.expected_csv }}

@@ -1,4 +1,4 @@
-# ITU BDS MLOPS'26 - Project - Model Validator Action
+# ITU BDS MLOPS'26 - Project (V2) - Model Validator Action
 
 ## What is this?
 

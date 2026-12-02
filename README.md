@@ -30,7 +30,7 @@ The action calls `model.predict(None, {"instances": images})`, where `images` is
 
 ```yaml
 - name: Upload Model Artifact
-  uses: actions/upload-artifact@v4.4.0
+  uses: actions/upload-artifact@v7.0.2
   with:
     name: model
     path: <your path>/model.pkl

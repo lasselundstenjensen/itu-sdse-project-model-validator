@@ -8,10 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@v7.0.1
 
       - name: Upload Encrypted Model Artifact
-        uses: actions/upload-artifact@v4.4.0
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: model
           path: test/model.pkl.enc
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4.1.7
+        uses: actions/checkout@v7.0.1
 
       # The sample model is untrained, so it only matches its own recorded outputs.
       - name: A model matching the expected labels is accepted
